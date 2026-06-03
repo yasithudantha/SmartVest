@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-primary"><i class="fas fa-id-card"></i> My Financial Profile</h2>
+            <p class="text-muted">Manage your financial history.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-5">
+            <div class="card card-box p-4 border-{{ 'warning' if edit_data else 'primary' }}">
+                <h4 class="mb-3">
+                    {% if edit_data %}
+                        <i class="fas fa-edit text-warning"></i> Edit Record
+                    {% else %}
+                        <i class="fas fa-plus-circle"></i> Add New Snapshot
+                    {% endif %}
+                </h4>
+                
+                <form action="{{ url_for('profile.update_profile', pid=edit_data.pid, fid=edit_data.fid) if edit_data else url_for('profile.profile') }}" method="POST">
+                    
+                    <h6 class="text-primary border-bottom pb-2">Personal Details</h6>
+                    <div class="row mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Age</label>
+                            <input type="number" name="age" class="form-control" min="18" 
+                                   value="{{ edit_data.age if edit_data else '' }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Status</label>
+                            <select name="employment_status" class="form-select">
+                                <option value="Employed" {{ 'selected' if edit_data and edit_data.employment_status == 'Employed' }}>Employed</option>
+                                <option value="Self-Employed" {{ 'selected' if edit_data and edit_data.employment_status == 'Self-Employed' }}>Self-Employed</option>
+                                <option value="Student" {{ 'selected' if edit_data and edit_data.employment_status == 'Student' }}>Student</option>
+                                <option value="Retired" {{ 'selected' if edit_data and edit_data.employment_status == 'Retired' }}>Retired</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Marital Status</label>
+                            <select name="marital_status" class="form-select">
+                                <option value="Single" {{ 'selected' if edit_data and edit_data.marital_status == 'Single' }}>Single</option>
+                                <option value="Married" {{ 'selected' if edit_data and edit_data.marital_status == 'Married' }}>Married</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Dependents</label>
+                            <input type="number" name="dependents" class="form-control" min="0" 
+                                   value="{{ edit_data.dependents if edit_data else '0' }}">
+                        </div>
+                    </div>
+
+                    <h6 class="text-success border-bottom pb-2">Financials ($)</h6>
+                    
+                    <div class="mb-2">
+                        <label class="form-label">Monthly Income</label>
+                        <input type="number" name="monthly_income" class="form-control" min="100" 
+                               value="{{ edit_data.monthly_income if edit_data else '' }}" required>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label">Monthly Expenses</label>
+                        <input type="number" name="monthly_expenses" class="form-control" min="0" 
+                               value="{{ edit_data.monthly_expenses if edit_data else '' }}" required>
+                    </div>
+
+                    <div class="row mb-2">
+                        <div class="col-6">
+                            <label class="form-label">Savings</label>
+                            <input type="number" name="current_savings" class="form-control" min="0" 
+                                   value="{{ edit_data.current_savings if edit_data else '' }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Investments</label>
+                            <input type="number" name="existing_investments" class="form-control" min="0" 
+                                   value="{{ edit_data.existing_investments if edit_data else '0' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Emergency Fund</label>
+                        <input type="number" name="emergency_fund" class="form-control" min="0" 
+                               value="{{ edit_data.emergency_fund if edit_data else '0' }}">
+                    </div>
+
+                    <button type="submit" class="btn btn-{{ 'warning' if edit_data else 'primary' }} w-100">
+                        {% if edit_data %} <i class="fas fa-save"></i> Update Record {% else %} <i class="fas fa-plus"></i> Save New Snapshot {% endif %}
+                    </button>
+                    
+                    {% if edit_data %}
+                        <a href="{{ url_for('profile.profile') }}" class="btn btn-secondary w-100 mt-2">Cancel Edit</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card card-box p-4">
+                <h4 class="mb-3"><i class="fas fa-history"></i> History Log</h4>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Income</th>
+                                <th>Savings</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if history %}
+                                {% for row in history %}
+                                <tr class="{{ 'table-warning' if edit_data and edit_data.pid == row.pid else '' }}">
+                                    <td>{{ row.created_at.strftime('%Y-%m-%d') }}</td>
+                                    <td>${{ row.monthly_income }}</td>
+                                    <td>${{ row.current_savings }}</td>
+                                    <td>
+                                        <a href="{{ url_for('profile.edit_profile', pid=row.pid, fid=row.fid) }}" class="btn btn-sm btn-outline-warning border-0">
+                                            <i class="fas fa-pencil-alt"></i>
+                                        </a>
+
+                                        <button class="btn btn-sm btn-outline-danger border-0" data-bs-toggle="modal" data-bs-target="#deleteProfileModal{{ loop.index }}">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+
+                                        <div class="modal fade" id="deleteProfileModal{{ loop.index }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content border-0 shadow">
+                                                    <div class="modal-body text-center p-4">
+                                                        <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                                        <h5 class="fw-bold mb-2">Delete Record?</h5>
+                                                        <p class="text-muted mb-4">Are you sure you want to permanently delete this financial snapshot from <strong>{{ row.created_at.strftime('%Y-%m-%d') }}</strong>?</p>
+                                                        
+                                                        <div class="d-flex justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                                            <form action="{{ url_for('profile.delete_profile', pid=row.pid, fid=row.fid) }}" method="POST" class="w-50 m-0">
+                                                                <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">No history found. Add a snapshot to start!</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

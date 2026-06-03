@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card card-box p-4">
+                <h3 class="text-primary mb-3">Edit News</h3>
+                
+                <form method="POST" enctype="multipart/form-data" action="{{ url_for('news.edit_news', id=article.id) }}">
+                    <div class="mb-3">
+                        <label class="form-label">Headline</label>
+                        <textarea name="title" class="form-control" rows="4" required>{{ article.title }}</textarea>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Source</label>
+                        <input type="text" name="source" class="form-control" value="{{ article.source }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Update Image (Optional)</label>
+                        <input type="file" name="image" class="form-control" accept="image/*">
+                        {% if article.image_file %}
+                            <small class="text-muted d-block mt-1"><i class="fas fa-image"></i> Current image: {{ article.image_file }}</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">Update Video (Optional)</label>
+                        <input type="file" name="video" class="form-control" accept="video/*">
+                        {% if article.video_file %}
+                            <small class="text-muted d-block mt-1"><i class="fas fa-video"></i> Current video: {{ article.video_file }}</small>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Update News</button>
+                    
+                    <a href="{{ url_for('news.news') }}" class="btn btn-secondary w-100 mt-2">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

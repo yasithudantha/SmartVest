@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-primary"><i class="fas fa-bullseye"></i> Goal Planner </h2>
+            <p class="text-muted">Set realistic targets. The AI tracks your progress.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card card-box p-4 border-{{ 'warning' if edit_data else 'primary' }}">
+                <h4 class="mb-3">
+                    {% if edit_data %}
+                        <i class="fas fa-edit text-warning"></i> Edit Goal
+                    {% else %}
+                        <i class="fas fa-plus-circle"></i> Create New Goal
+                    {% endif %}
+                </h4>
+                
+                <form action="{{ url_for('profile.update_goal', goal_id=edit_data.goal_id) if edit_data else url_for('profile.goals') }}" method="POST">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Goal Name</label>
+                        <input type="text" name="goal_name" class="form-control" 
+                               placeholder="e.g. Tesla Model 3" 
+                               value="{{ edit_data.goal_name if edit_data else '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Target Amount ($)</label>
+                        <input type="number" name="target_amount" class="form-control" 
+                               placeholder="10000" min="100" 
+                               value="{{ edit_data.target_amount if edit_data else '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Time Horizon</label>
+                        <select name="time_horizon" class="form-select">
+                            <option value="Short-Term" {{ 'selected' if edit_data and edit_data.time_horizon == 'Short-Term' }}>Short-Term (< 3 yrs)</option>
+                            <option value="Medium-Term" {{ 'selected' if edit_data and edit_data.time_horizon == 'Medium-Term' }}>Medium-Term (3-7 yrs)</option>
+                            <option value="Long-Term" {{ 'selected' if edit_data and edit_data.time_horizon == 'Long-Term' }}>Long-Term (> 7 yrs)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-{{ 'warning' if edit_data else 'primary' }} w-100">
+                        {% if edit_data %} <i class="fas fa-save"></i> Update Goal {% else %} <i class="fas fa-plus"></i> Add Goal {% endif %}
+                    </button>
+                    
+                    {% if edit_data %}
+                        <a href="{{ url_for('profile.goals') }}" class="btn btn-secondary w-100 mt-2">Cancel Edit</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card card-box p-4">
+                <h4 class="mb-3"><i class="fas fa-list"></i> Your Active Goals</h4>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Goal Name</th>
+                                <th>Target ($)</th>
+                                <th>Time Horizon</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if goals %}
+                                {% for goal in goals %}
+                                <tr class="{{ 'table-warning' if edit_data and edit_data.goal_id == goal.goal_id else '' }}">
+                                    <td>{{ goal.goal_name }}</td>
+                                    <td>${{ goal.target_amount }}</td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if 'Short' in goal.time_horizon else 'warning' if 'Medium' in goal.time_horizon else 'info' }}">
+                                            {{ goal.time_horizon }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('profile.edit_goal', goal_id=goal.goal_id) }}" class="btn btn-sm btn-outline-warning border-0">
+                                            <i class="fas fa-pencil-alt"></i>
+                                        </a>
+
+                                        <button type="button" class="btn btn-sm btn-outline-danger border-0" data-bs-toggle="modal" data-bs-target="#deleteGoalModal{{ loop.index }}">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+
+                                        <div class="modal fade" id="deleteGoalModal{{ loop.index }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content border-0 shadow">
+                                                    <div class="modal-body text-center p-4">
+                                                        <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                                        <h5 class="fw-bold mb-2">Delete Goal?</h5>
+                                                        <p class="text-muted mb-4">Are you sure you want to permanently delete your goal for <strong>{{ goal.goal_name }}</strong>?</p>
+                                                        
+                                                        <div class="d-flex justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                                            <form action="{{ url_for('profile.delete_goal', goal_id=goal.goal_id) }}" method="POST" class="w-50 m-0">
+                                                                <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">No goals set yet. Start planning!</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

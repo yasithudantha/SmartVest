@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-success"><i class="fas fa-piggy-bank"></i> Cash & Savings Manager</h2>
+            <p class="text-muted">Analyze your liquidity and emergency fund status.</p>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card card-box p-4 text-center bg-success text-white shadow-sm">
+                <h5>Current Cash</h5>
+                <h1 class="fw-bold">${{ savings }}</h1>
+                <small>Liquid Assets</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-4 text-center shadow-sm">
+                <h5>Emergency Goal (6 Months)</h5>
+                <h2 class="text-dark fw-bold">${{ goal }}</h2>
+                <small class="text-muted">Based on ${{ expenses }}/mo expenses</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-4 text-center border-success shadow-sm">
+                <h5>Potential Interest (1 Yr)</h5>
+                <h2 class="text-success fw-bold">+${{ "%.2f"|format(interest) }}</h2>
+                <small class="text-muted">At {{ "%.1f"|format(rates.get('Savings', 0.04) * 100) }}% APY (High Yield Savings)</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card card-box p-4 shadow-sm h-100">
+                <h4><i class="fas fa-shield-alt text-warning"></i> Emergency Fund Tracker</h4>
+                <p class="mb-3">You should save <strong>6 months of expenses</strong> before investing aggressively.</p>
+                <div class="progress mb-3" style="height: 30px;">
+                    <div class="progress-bar bg-{{ 'success' if progress >= 100 else 'warning text-dark' }} progress-bar-striped progress-bar-animated fw-bold" 
+                         role="progressbar" style="width: {{ progress }}%">{{ "%.1f"|format(progress) }}%</div>
+                </div>
+                {% if shortfall > 0 %}
+                    <div class="alert alert-warning mb-0 border-0 shadow-sm">⚠️ <strong>Action Required:</strong> You need <strong>${{ shortfall }}</strong> more to reach safety.</div>
+                {% else %}
+                    <div class="alert alert-success mb-0 border-0 shadow-sm">✅ <strong>Fully Funded!</strong> Your safety net is secure.</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-4 text-center shadow-sm h-100">
+                <h5><i class="fas fa-fire text-danger"></i> Monthly Burn Rate</h5>
+                <p class="text-muted small">Income vs. Expenses</p>
+                <div style="position: relative; height: 130px; width: 130px; margin: 0 auto;">
+                    <canvas id="burnChart"></canvas>
+                </div>
+                <h3 class="mt-3 fw-bold mb-0">{{ "%.1f"|format(burn_rate) }}%</h3>
+                <small class="text-muted">of income is spent</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4 mb-5">
+        <div class="col-md-12">
+            <div class="card card-box p-4 border-danger shadow-sm">
+                <h4 class="text-danger"><i class="fas fa-arrow-trend-down"></i> The Silent Killer: Inflation Impact (3%)</h4>
+                <p class="text-muted">If you keep <strong>${{ savings }}</strong> in cash without investing, here is how much buying power you lose over 10 years.</p>
+                <div style="height: 300px; width: 100%;">
+                    <canvas id="inflationChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5" style="border-top: 2px dashed #bbb;">
+
+    <div class="row mb-5">
+        <div class="col-12 mb-3">
+            <h3 class="text-success"><i class="fas fa-wallet"></i> Cash Allocation Simulator</h3>
+            <p class="text-muted">Compare Savings, FDs, Treasuries, and Recurring Deposits using live Central Bank rates.</p>
+        </div>
+
+        <div class="col-md-3 mb-4 mb-md-0">
+            <div class="card card-box p-3 border-success shadow-sm h-100">
+                <h5 class="text-success mb-3">New Simulation</h5>
+                <form action="/money" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Amount ($)</label>
+                        <input type="number" name="amount" class="form-control" placeholder="10000" min="100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Allocation Type</label>
+                        <select name="allocation" class="form-select">
+                            <option value="Savings">Savings Account ({{ "%.1f"|format(rates.get('Savings', 0.04) * 100) }}%)</option>
+                            <option value="Fixed Deposit">Fixed Deposit ({{ "%.1f"|format(rates.get('Fixed Deposit', 0.07) * 100) }}%)</option>
+                            <option value="Treasury">Treasury ({{ "%.1f"|format(rates.get('Treasury', 0.055) * 100) }}%)</option>
+                            <option value="Recurring">Recurring Deposit ({{ "%.1f"|format(rates.get('Recurring', 0.06) * 100) }}%)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Period</label>
+                        <select name="period" class="form-select">
+                            <option value="1mo">1 Month</option>
+                            <option value="6mo">6 Months</option>
+                            <option value="1y">1 Year</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-bold"><i class="fas fa-calculator"></i> Simulate Return</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card card-box p-3 shadow-sm h-100">
+                <h6 class="mb-3"><i class="fas fa-list"></i> Simulation Results</h6>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table table-hover align-middle" style="font-size: 0.9rem;">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Type & Input</th>
+                                <th>Forecast Value</th>
+                                <th>Real Return (Inflation Adj.)</th>
+                                <th>System Recommendation</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if simulations %}
+                                {% for sim in simulations %}
+                                <tr>
+                                    <td>
+                                        <strong class="text-success fs-6">{{ sim.type }}</strong><br>
+                                        <span class="text-muted small">from ${{ sim.amount }} for {{ sim.period }}</span>
+                                    </td>
+                                    <td><strong class="fs-6">${{ sim.forecast }}</strong></td>
+                                    <td class="text-{{ 'success' if sim.real_return > 0 else 'danger' }} fw-bold">
+                                        {{ '+' if sim.real_return > 0 else '' }}${{ sim.real_return }}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if 'SAFE' in sim.signal else 'danger' if 'INSUFFICIENT' in sim.signal else 'warning' }} text-dark mb-1">
+                                            {{ sim.signal }}
+                                        </span>
+                                        <div class="text-muted fst-italic" style="font-size: 0.8rem; line-height: 1.2;">
+                                            <i class="fas fa-robot text-secondary"></i> {{ sim.reason }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-light text-warning border-0 py-0" data-bs-toggle="modal" data-bs-target="#editModal{{ sim.id }}"><i class="fas fa-edit"></i></button>
+                                        
+                                        <button class="btn btn-sm btn-light text-danger border-0 py-0" data-bs-toggle="modal" data-bs-target="#deleteModal{{ sim.id }}"><i class="fas fa-trash"></i></button>
+                                        
+                                        <div class="modal fade" id="editModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content border-0 shadow">
+                                                    <form action="/update_cash/{{ sim.id }}" method="POST">
+                                                        <div class="modal-header bg-warning bg-opacity-25 border-bottom-0">
+                                                            <h5 class="modal-title fw-bold"><i class="fas fa-edit text-warning"></i> Edit Simulation</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body p-4">
+                                                            <label class="fw-bold mb-1 text-muted small">Amount ($)</label>
+                                                            <input type="number" name="amount" class="form-control form-control-lg mb-3 bg-light border-0" value="{{ sim.amount }}" min="100" required>
+                                                            
+                                                            <label class="fw-bold mb-1 text-muted small">Type</label>
+                                                            <select name="allocation" class="form-select form-select-lg mb-3 bg-light border-0">
+                                                                <option value="Savings" {{ 'selected' if sim.type == 'Savings' }}>Savings ({{ "%.1f"|format(rates.get('Savings', 0.04) * 100) }}%)</option>
+                                                                <option value="Fixed Deposit" {{ 'selected' if sim.type == 'Fixed Deposit' }}>FD ({{ "%.1f"|format(rates.get('Fixed Deposit', 0.07) * 100) }}%)</option>
+                                                                <option value="Treasury" {{ 'selected' if sim.type == 'Treasury' }}>Treasury ({{ "%.1f"|format(rates.get('Treasury', 0.055) * 100) }}%)</option>
+                                                                <option value="Recurring" {{ 'selected' if sim.type == 'Recurring' }}>RD ({{ "%.1f"|format(rates.get('Recurring', 0.06) * 100) }}%)</option>
+                                                            </select>
+                                                            
+                                                            <label class="fw-bold mb-1 text-muted small">Period</label>
+                                                            <select name="period" class="form-select form-select-lg bg-light border-0">
+                                                                <option value="1mo" {{ 'selected' if sim.period == '1mo' }}>1 Month</option>
+                                                                <option value="6mo" {{ 'selected' if sim.period == '6mo' }}>6 Months</option>
+                                                                <option value="1y" {{ 'selected' if sim.period == '1y' }}>1 Year</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="modal-footer border-top-0">
+                                                            <button type="submit" class="btn btn-warning w-100 fw-bold">Update Forecast</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="modal fade" id="deleteModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content border-0 shadow">
+                                                    <div class="modal-body text-center p-4">
+                                                        <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                                        <h5 class="fw-bold mb-2">Delete Simulation?</h5>
+                                                        <p class="text-muted mb-4">Are you sure you want to permanently delete this $<strong>{{ sim.amount }}</strong> forecast?</p>
+                                                        
+                                                        <div class="d-flex justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                                            <form action="/delete_cash/{{ sim.id }}" method="POST" class="w-50 m-0">
+                                                                <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="5" class="text-center text-muted py-4">No Simulations Generated Yet.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mb-3"><h5 class="text-muted small text-uppercase fw-bold"><i class="fas fa-project-diagram"></i> Projected Growth by Allocation</h5></div>
+        
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm p-4 border-success h-100">
+                <h5 class="text-success mb-3"><i class="fas fa-piggy-bank"></i> Savings ({{ "%.1f"|format(rates.get('Savings', 0.04) * 100) }}%)</h5>
+                {% if chart_sav.sim_values %}
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="chartSav"></canvas>
+                    </div>
+                {% else %} 
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px; background: #f8f9fa; border-radius: 10px;">No Savings Data Simulated.</div> 
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm p-4 border-warning h-100">
+                <h5 class="text-warning mb-3"><i class="fas fa-lock"></i> Fixed Deposit ({{ "%.1f"|format(rates.get('Fixed Deposit', 0.07) * 100) }}%)</h5>
+                {% if chart_fd.sim_values %} 
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="chartFD"></canvas>
+                    </div>
+                {% else %} 
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px; background: #f8f9fa; border-radius: 10px;">No FD Data Simulated.</div> 
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm p-4 border-secondary h-100">
+                <h5 class="text-secondary mb-3"><i class="fas fa-university"></i> Treasury ({{ "%.1f"|format(rates.get('Treasury', 0.055) * 100) }}%)</h5>
+                {% if chart_tr.sim_values %} 
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="chartTR"></canvas>
+                    </div>
+                {% else %} 
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px; background: #f8f9fa; border-radius: 10px;">No Treasury Data Simulated.</div> 
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm p-4 border-primary h-100">
+                <h5 class="text-primary mb-3"><i class="fas fa-sync-alt"></i> Recurring ({{ "%.1f"|format(rates.get('Recurring', 0.06) * 100) }}%)</h5>
+                {% if chart_rd.sim_values %} 
+                    <div style="position: relative; height: 300px; width: 100%;">
+                        <canvas id="chartRD"></canvas>
+                    </div>
+                {% else %} 
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 300px; background: #f8f9fa; border-radius: 10px;">No Recurring Data Simulated.</div> 
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // --- EXISTING TOP CHARTS ---
+    const burnCtx = document.getElementById('burnChart').getContext('2d');
+    new Chart(burnCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Expenses', 'Savings'],
+            datasets: [{ data: [{{ burn_rate }}, {{ 100 - burn_rate }}], backgroundColor: ['#e74c3c', '#2ecc71'], borderWidth: 0 }]
+        },
+        options: { cutout: '75%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+    });
+
+    const infCtx = document.getElementById('inflationChart').getContext('2d');
+    new Chart(infCtx, {
+        type: 'line',
+        data: {
+            labels: [1,2,3,4,5,6,7,8,9,10].map(y => 'Year ' + y),
+            datasets: [{ label: 'Real Purchasing Power ($)', data: {{ inflation_impact | tojson }}, borderColor: '#e74c3c', backgroundColor: 'rgba(231, 76, 60, 0.1)', borderWidth: 3, pointHoverRadius: 6, fill: true, tension: 0.4 }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }, 
+            scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#f0f0f0' } } } 
+        }
+    });
+
+    // --- UPGRADED FORECAST CHARTS (DYNAMIC GRADIENTS, DATES, TOOLTIPS) ---
+    function createAllocChart(id, dates, values, mainColorHex, gradStart, gradEnd) {
+        if (!dates || dates.length === 0) return;
+        
+        const canvas = document.getElementById(id);
+        const ctx = canvas.getContext('2d');
+        
+        let gradient = ctx.createLinearGradient(0, 0, 0, 300);
+        gradient.addColorStop(0, gradStart);
+        gradient.addColorStop(1, gradEnd);
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{ 
+                    label: 'Projected Value ($)', 
+                    data: values, 
+                    borderColor: mainColorHex, 
+                    backgroundColor: gradient,
+                    borderWidth: 3, 
+                    pointRadius: 0, 
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: mainColorHex,
+                    fill: true, 
+                    tension: 0.4 // Smooth dynamic curve
+                }]
+            },
+            options: { 
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 13, family: "'Poppins', sans-serif" },
+                        bodyFont: { size: 14, weight: 'bold', family: "'Poppins', sans-serif" },
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return 'Projected: $' + context.parsed.y.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                            }
+                        }
+                    }
+                }, 
+                scales: { 
+                    x: { 
+                        display: true, 
+                        grid: { display: false },
+                        ticks: { maxTicksLimit: 8, maxRotation: 45, minRotation: 45, color: '#6c757d' }
+                    }, 
+                    y: { 
+                        grace: '30%', // Dynamic padding
+                        grid: { color: '#f0f0f0', drawBorder: false },
+                        ticks: { color: '#6c757d', font: {size: 11} }
+                    } 
+                } 
+            }
+        });
+    }
+
+    createAllocChart('chartSav', {{ chart_sav.dates | tojson }}, {{ chart_sav.sim_values | tojson }}, '#28a745', 'rgba(40, 167, 69, 0.5)', 'rgba(40, 167, 69, 0.05)');
+    createAllocChart('chartFD', {{ chart_fd.dates | tojson }}, {{ chart_fd.sim_values | tojson }}, '#ffc107', 'rgba(255, 193, 7, 0.5)', 'rgba(255, 193, 7, 0.05)');
+    createAllocChart('chartTR', {{ chart_tr.dates | tojson }}, {{ chart_tr.sim_values | tojson }}, '#6c757d', 'rgba(108, 117, 125, 0.5)', 'rgba(108, 117, 125, 0.05)');
+    createAllocChart('chartRD', {{ chart_rd.dates | tojson }}, {{ chart_rd.sim_values | tojson }}, '#0d6efd', 'rgba(13, 110, 253, 0.5)', 'rgba(13, 110, 253, 0.05)');
+</script>
+{% endblock %}

@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-success"><i class="fas fa-shield-alt"></i> Safe Haven Tracker </h2>
+            <p class="text-muted">Tracking Gold, Oil, and Real Estate (REITs) to hedge against inflation.</p>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card card-box p-3 bg-warning text-dark text-center shadow-sm">
+                <h5><i class="fas fa-coins"></i> Gold</h5>
+                <h2 class="fw-bold">${{ gold_price }}</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-3 bg-dark text-white text-center shadow-sm">
+                <h5><i class="fas fa-oil-can"></i> Crude Oil</h5>
+                <h2 class="fw-bold">${{ oil_price }}</h2>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-3 bg-primary text-white text-center shadow-sm">
+                <h5><i class="fas fa-building"></i> Real Estate (VNQ)</h5>
+                <h2 class="fw-bold">${{ re_price }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card card-box p-3 shadow-sm">
+                <h6 class="text-warning"><i class="fas fa-history"></i> Gold Trend (1Y)</h6>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="goldChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-3 shadow-sm">
+                <h6 class="text-secondary"><i class="fas fa-history"></i> Oil Trend (1Y)</h6>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="oilChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-box p-3 shadow-sm">
+                <h6 class="text-primary"><i class="fas fa-history"></i> Real Estate Trend (1Y)</h6>
+                <div style="position: relative; height: 250px; width: 100%;">
+                    <canvas id="reChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5" style="border-top: 2px dashed #bbb;">
+
+    <div class="row mb-5">
+        <div class="col-12 mb-3">
+            <h3 class="text-info"><i class="fas fa-magic"></i> Safe Haven Predictor</h3>
+            <p class="text-muted">Simulate returns and view AI Recommendations for specific assets.</p>
+        </div>
+
+        <div class="col-md-4 mb-4 mb-md-0">
+            <div class="card card-box p-3 border-info shadow-sm h-100">
+                <h5 class="text-info mb-3">New Simulation</h5>
+                <form action="/commodities" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Amount ($)</label>
+                        <input type="number" name="amount" class="form-control" placeholder="5000" min="100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Asset Type</label>
+                        <select name="asset" class="form-select">
+                            <option value="Gold">Gold</option>
+                            <option value="Oil">Crude Oil</option>
+                            <option value="Real Estate">Real Estate</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Horizon</label>
+                        <select name="period" class="form-select">
+                            <option value="1mo">Next 1 Month</option>
+                            <option value="6mo">Next 6 Months</option>
+                            <option value="1y">Next 1 Year</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-info w-100 py-2 fw-bold text-yellow">
+                        <i class="fas fa-calculator"></i> Generate Forecast
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card card-box p-3 shadow-sm h-100">
+                <h6 class="mb-3"><i class="fas fa-list"></i> Simulation Logs & Verdict</h6>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table table-hover align-middle" style="font-size: 0.9rem;">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Asset & Input</th>
+                                <th>Forecast</th>
+                                <th>AI Verdict</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if simulations %}
+                                {% for sim in simulations %}
+                                <tr>
+                                    <td>
+                                        <strong class="fs-6 text-{{ 'warning' if sim.asset == 'Gold' else 'secondary' if sim.asset == 'Oil' else 'primary' }}">
+                                            {{ sim.asset }}
+                                        </strong><br>
+                                        <span class="badge bg-light text-dark border mt-1">${{ sim.amount }}</span>
+                                        <span class="badge bg-light text-dark border">{{ sim.period }}</span>
+                                    </td>
+                                    <td>
+                                        <strong class="fs-6">${{ sim.value }}</strong><br>
+                                        <span class="text-{{ 'success' if sim.roi > 0 else 'danger' }} small fw-bold">
+                                            {{ '+' if sim.roi > 0 else '' }}{{ sim.roi }}%
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if 'BUY' in sim.signal else 'danger' if 'SELL' in sim.signal else 'warning' }} text-dark mb-1">
+                                            {{ sim.signal }}
+                                        </span>
+                                        <div class="text-muted fst-italic" style="font-size: 0.8rem; line-height: 1.2;">
+                                            <i class="fas fa-robot text-secondary"></i> {{ sim.reason }}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-light text-warning border-0 py-0" data-bs-toggle="modal" data-bs-target="#editModal{{ sim.id }}">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+
+                                        <button class="btn btn-sm btn-light text-danger border-0 py-0" data-bs-toggle="modal" data-bs-target="#deleteModal{{ sim.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+
+                                        <div class="modal fade" id="editModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content border-0 shadow">
+                                                    <form action="/update_commodity/{{ sim.id }}" method="POST">
+                                                        <div class="modal-header bg-warning bg-opacity-25 border-bottom-0">
+                                                            <h5 class="modal-title fw-bold"><i class="fas fa-edit text-warning"></i> Edit Simulation</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body p-4">
+                                                            <label class="fw-bold mb-1 text-muted small">Amount ($)</label>
+                                                            <input type="number" name="amount" class="form-control form-control-lg mb-3 bg-light border-0" value="{{ sim.amount }}" min="100" required>
+                                                            
+                                                            <label class="fw-bold mb-1 text-muted small">Asset</label>
+                                                            <select name="asset" class="form-select form-select-lg mb-3 bg-light border-0">
+                                                                <option value="Gold" {{ 'selected' if sim.asset == 'Gold' }}>Gold</option>
+                                                                <option value="Oil" {{ 'selected' if sim.asset == 'Oil' }}>Oil</option>
+                                                                <option value="Real Estate" {{ 'selected' if sim.asset == 'Real Estate' }}>Real Estate</option>
+                                                            </select>
+                                                            
+                                                            <label class="fw-bold mb-1 text-muted small">Horizon</label>
+                                                            <select name="period" class="form-select form-select-lg bg-light border-0">
+                                                                <option value="1mo" {{ 'selected' if sim.period == '1mo' }}>1 Month</option>
+                                                                <option value="6mo" {{ 'selected' if sim.period == '6mo' }}>6 Months</option>
+                                                                <option value="1y" {{ 'selected' if sim.period == '1y' }}>1 Year</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="modal-footer border-top-0">
+                                                            <button type="submit" class="btn btn-warning w-100 fw-bold">Update Forecast</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="modal fade" id="deleteModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content border-0 shadow">
+                                                    <div class="modal-body text-center p-4">
+                                                        <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                                        <h5 class="fw-bold mb-2">Delete Simulation?</h5>
+                                                        <p class="text-muted mb-4">Are you sure you want to delete this $<strong>{{ sim.amount }}</strong> forecast?</p>
+                                                        
+                                                        <div class="d-flex justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                                            <form action="/delete_commodity/{{ sim.id }}" method="POST" class="w-50 m-0">
+                                                                <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted py-4">No Forecasts Generated Yet.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12 mb-3">
+            <h5 class="text-muted small text-uppercase fw-bold"><i class="fas fa-chart-pie"></i> ARIMA Investment Projections</h5>
+        </div>
+        
+        <div class="col-12 mb-4">
+            <div class="card shadow-sm p-4 border-warning">
+                <h5 class="text-warning mb-3"><i class="fas fa-coins"></i> Gold Forecast</h5>
+                {% if chart_gold.sim_values %}
+                    <div style="position: relative; height: 350px; width: 100%;">
+                        <canvas id="goldForecast"></canvas>
+                    </div>
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 250px; background: #f8f9fa; border-radius: 10px;">
+                        <small>Run a Gold forecast to generate visualization!</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 mb-4">
+            <div class="card shadow-sm p-4 border-secondary">
+                <h5 class="text-secondary mb-3"><i class="fas fa-oil-can"></i> Crude Oil Forecast</h5>
+                {% if chart_oil.sim_values %}
+                    <div style="position: relative; height: 350px; width: 100%;">
+                        <canvas id="oilForecast"></canvas>
+                    </div>
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 250px; background: #f8f9fa; border-radius: 10px;">
+                        <small>Run an Oil forecast to generate visualization!</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="col-12 mb-4">
+            <div class="card shadow-sm p-4 border-primary">
+                <h5 class="text-primary mb-3"><i class="fas fa-building"></i> Real Estate Forecast</h5>
+                {% if chart_re.sim_values %}
+                    <div style="position: relative; height: 350px; width: 100%;">
+                        <canvas id="reForecast"></canvas>
+                    </div>
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center text-muted" style="height: 250px; background: #f8f9fa; border-radius: 10px;">
+                        <small>Run a Real Estate forecast to generate visualization!</small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // --- TOP ROW: HISTORY CHARTS ---
+    const dates = {{ dates | tojson }};
+    const goldData = {{ gold_prices | tojson }};
+    const oilData = {{ oil_prices | tojson }};
+    const reData = {{ re_prices | tojson }};
+
+    function createChart(id, label, data, color) {
+        new Chart(document.getElementById(id), {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{ label: label, data: data, borderColor: color, borderWidth: 2, pointRadius: 0, fill: false, tension: 0.1 }]
+            },
+            options: { 
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } }, 
+                scales: { 
+                    x: { display: true, ticks: { maxTicksLimit: 6, maxRotation: 45, minRotation: 45, color: '#6c757d' } },
+                    y: { grid: { color: '#f0f0f0' }, ticks: { color: '#6c757d' } }
+                } 
+            }
+        });
+    }
+
+    createChart('goldChart', 'Gold', goldData, '#f1c40f');
+    createChart('oilChart', 'Oil', oilData, '#6c757d');
+    createChart('reChart', 'Real Estate', reData, '#0d6efd');
+
+    // --- BOTTOM ROW: FORECAST CHARTS (UPGRADED WITH REALISTIC ARIMA) ---
+    // Added 'arima_vals' to the function parameters
+    function createForecastChart(id, label, dates, mean_vals, upper_vals, lower_vals, arima_vals, mainColorHex, gradStart, gradEnd) {
+        if (!dates || dates.length === 0) return;
+        
+        const canvas = document.getElementById(id);
+        const ctx = canvas.getContext('2d');
+        
+        let gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, gradStart);
+        gradient.addColorStop(1, gradEnd);
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [
+                    // NEW FEATURE: Realistic ARIMA Path
+                    {
+                        label: 'ARIMA AI Prediction Path',
+                        data: arima_vals,
+                        borderColor: '#9b59b6', 
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.1 // Jagged, realistic edges
+                    },
+                    {
+                        label: 'Best Case (95%)',
+                        data: upper_vals,
+                        borderColor: 'rgba(46, 204, 113, 0.6)', 
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.4
+                    },
+                    { 
+                        label: 'Predicted Mean ($)', 
+                        data: mean_vals, 
+                        borderColor: mainColorHex, 
+                        backgroundColor: gradient,
+                        borderDash: [5, 5], 
+                        borderWidth: 3, 
+                        pointRadius: 0,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: mainColorHex,
+                        fill: true,
+                        tension: 0.4 
+                    },
+                    {
+                        label: 'Worst Case (5%)',
+                        data: lower_vals,
+                        borderColor: 'rgba(231, 76, 60, 0.6)', 
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        fill: false,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: { 
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        titleFont: { size: 13, family: "'Poppins', sans-serif" },
+                        bodyFont: { size: 14, weight: 'bold', family: "'Poppins', sans-serif" },
+                        padding: 12,
+                        displayColors: true
+                    }
+                }, 
+                scales: { 
+                    x: { 
+                        display: true, 
+                        grid: { display: false },
+                        ticks: { maxTicksLimit: 12, maxRotation: 45, minRotation: 45, color: '#6c757d' } 
+                    }, 
+                    y: { 
+                        grace: '30%', 
+                        beginAtZero: false,
+                        grid: { color: '#f0f0f0', drawBorder: false },
+                        ticks: { color: '#6c757d', font: {size: 11} } 
+                    } 
+                } 
+            }
+        });
+    }
+
+    // Initialize the charts, now passing the new arima_values array!
+    createForecastChart('goldForecast', 'Projected Mean ($)', 
+        {{ chart_gold.dates | tojson }}, {{ chart_gold.sim_values | tojson }}, 
+        {{ chart_gold.upper | tojson }}, {{ chart_gold.lower | tojson }}, {{ chart_gold.arima_values | tojson }},
+        '#f1c40f', 'rgba(241, 196, 15, 0.5)', 'rgba(241, 196, 15, 0.05)');
+        
+    createForecastChart('oilForecast', 'Projected Mean ($)', 
+        {{ chart_oil.dates | tojson }}, {{ chart_oil.sim_values | tojson }}, 
+        {{ chart_oil.upper | tojson }}, {{ chart_oil.lower | tojson }}, {{ chart_oil.arima_values | tojson }},
+        '#6c757d', 'rgba(108, 117, 125, 0.5)', 'rgba(108, 117, 125, 0.05)');
+        
+    createForecastChart('reForecast', 'Projected Mean ($)', 
+        {{ chart_re.dates | tojson }}, {{ chart_re.sim_values | tojson }}, 
+        {{ chart_re.upper | tojson }}, {{ chart_re.lower | tojson }}, {{ chart_re.arima_values | tojson }},
+        '#0d6efd', 'rgba(13, 110, 253, 0.5)', 'rgba(13, 110, 253, 0.05)');
+</script>
+{% endblock %}

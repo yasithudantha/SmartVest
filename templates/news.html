@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .news-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+        border-radius: 12px;
+    }
+    .news-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+        border-left: 4px solid #0d6efd;
+    }
+
+    /* Staggered Fade-In Up Animation */
+    .fade-in-up {
+        animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    @keyframes fadeInUp {
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sticky-admin-form {
+        position: sticky;
+        top: 20px;
+        z-index: 5;
+    }
+
+    /* Polished Image & Video Container */
+    .news-media-container img, .news-media-container video {
+        transition: transform 0.3s ease;
+        border-radius: 8px;
+        width: 100%;
+        max-height: 400px;
+        object-fit: cover;
+    }
+    .news-media-container img:hover, .news-media-container video:hover {
+        transform: scale(1.02);
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-info fw-bold"><i class="fas fa-newspaper"></i> AI News Feed</h2>
+            <p class="text-muted">
+                {% if role == 'admin' %}
+                    <span class="badge bg-danger shadow-sm py-2 px-3">ADMIN MODE</span> 
+                {% else %}
+                    <span class="badge bg-secondary shadow-sm py-2 px-3">USER MODE</span> 
+                {% endif %}
+            </p>
+        </div>
+    </div>
+
+    <div class="row">
+        {% if role == 'admin' %}
+        <div class="col-md-4">
+            <div class="card card-box p-4 border-danger shadow-sm sticky-admin-form">
+                <h5 class="text-danger fw-bold mb-3"><i class="fas fa-user-shield"></i> Post Market Update</h5>
+                
+                <form action="{{ url_for('news.auto_fetch_news') }}" method="POST" class="mb-4 pb-3 border-bottom border-light">
+                    <button type="submit" class="btn btn-dark w-100 fw-bold shadow-sm d-flex justify-content-center align-items-center gap-2" style="background: linear-gradient(135deg, #1e392a, #41c58c); border: none;">
+                        <i class="fas fa-satellite-dish"></i> Auto-Fetch Live Market News
+                    </button>
+                    <small class="text-muted d-block text-center mt-2"><i class="fas fa-robot"></i> AI will automatically analyze and publish the latest Yahoo Finance updates.</small>
+                </form>
+
+                <form action="{{ url_for('news.add_news') }}" method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Headline / News Text</label>
+                        <textarea name="title" class="form-control bg-light border-0" rows="5" placeholder="Enter the latest market update..." required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">Source</label>
+                        <input type="text" name="source" class="form-control bg-light border-0" placeholder="e.g. Bloomberg, Reuters" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">News Image (Optional)</label>
+                        <input type="file" name="image" class="form-control bg-light border-0" accept="image/*">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">News Video (Optional)</label>
+                        <input type="file" name="video" class="form-control bg-light border-0" accept="video/*">
+                    </div>
+                    <button type="submit" class="btn btn-danger w-100 fw-bold py-2 shadow-sm">
+                        <i class="fas fa-paper-plane"></i> Publish Update
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="{% if role == 'admin' %}col-md-8{% else %}col-md-12{% endif %}">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="text-muted text-uppercase fw-bold mb-0">Latest Market Updates</h5>
+                <span class="badge bg-light text-dark border"><i class="fas fa-sync-alt"></i> Live Feed</span>
+            </div>
+
+            {% if news %}
+                <div class="list-group border-0">
+                {% for article in news %}
+                    <div class="list-group-item card-box mb-4 p-4 border-0 shadow-sm news-card fade-in-up" style="animation-delay: {{ loop.index0 * 0.1 }}s;">
+                        <div class="d-flex w-100 justify-content-between align-items-start">
+                            <h5 class="mb-2 text-dark fw-bold" style="line-height: 1.4;">{{ article.title }}</h5>
+                            
+                            {% if role == 'admin' %}
+                            <div class="d-flex ms-3">
+                                <a href="{{ url_for('news.edit_news', id=article.id) }}" class="btn btn-sm btn-light text-warning border-0 me-1 shadow-sm">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+
+                                <button type="button" class="btn btn-sm btn-light text-danger border-0 shadow-sm" data-bs-toggle="modal" data-bs-target="#deleteNewsModal{{ article.id }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        {% if article.sentiment_explanation %}
+                        <div class="mt-3 mb-3 p-3 rounded" style="background: rgba(13, 110, 253, 0.05); border-left: 4px solid #0d6efd;">
+                            <p class="mb-0 small text-muted" style="line-height: 1.6;">
+                                <strong><i class="fas fa-robot text-primary me-1"></i> AI Insight:</strong> {{ article.sentiment_explanation }}
+                            </p>
+                        </div>
+                        {% endif %}
+
+                        {% if article.video_file %}
+                            <div class="news-media-container mt-3 mb-4 rounded overflow-hidden shadow-sm" style="position: relative; width: 100%; padding-top: 56.25%;">
+                                {% if 'youtube.com' in article.video_file %}
+                                    <iframe src="{{ article.video_file }}" 
+                                            style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" 
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                            allowfullscreen>
+                                    </iframe>
+                                {% else %}
+                                    <video src="{{ url_for('static', filename='uploads/' + article.video_file) }}" 
+                                           style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover;" 
+                                           autoplay muted loop playsinline controls>
+                                    </video>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if article.image_file %}
+                        <div class="news-media-container mt-3 mb-4">
+                            <img src="{{ url_for('static', filename='uploads/' + article.image_file) }}" 
+                                 alt="Market Update Image" 
+                                 class="shadow-sm">
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-end mt-3 pt-3 border-top border-light">
+                            <div class="text-muted small">
+                                <i class="fas fa-building me-1"></i> <strong>{{ article.source }}</strong> &nbsp;|&nbsp; 
+                                <i class="fas fa-clock me-1"></i> {{ article.created_at }}
+                            </div>
+                            
+                            <div class="text-end">
+                                <span class="d-block text-muted small mb-1" style="font-size: 0.7rem; text-transform: uppercase;">AI Sentiment</span>
+                                <span class="badge px-3 py-2 shadow-sm {{ article.sentiment_class }} fw-bold" style="font-size: 0.85rem;">
+                                    {% if 'Positive' in article.sentiment %} <i class="fas fa-arrow-trend-up me-1"></i>
+                                    {% elif 'Negative' in article.sentiment %} <i class="fas fa-arrow-trend-down me-1"></i>
+                                    {% else %} <i class="fas fa-minus me-1"></i>
+                                    {% endif %}
+                                    {{ article.sentiment }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+
+                {% if role == 'admin' %}
+                    {% for article in news %}
+                    <div class="modal fade" id="deleteNewsModal{{ article.id }}" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered modal-sm">
+                            <div class="modal-content border-0 shadow-lg">
+                                <div class="modal-body text-center p-4">
+                                    <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                    <h5 class="fw-bold mb-2">Delete News?</h5>
+                                    <p class="text-muted mb-4 small">Are you sure you want to permanently delete this news update? This cannot be undone.</p>
+                                    
+                                    <div class="d-flex justify-content-center gap-2">
+                                        <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                        <form action="{{ url_for('news.delete_news', id=article.id) }}" method="POST" class="w-50 m-0">
+                                            <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+
+            {% else %}
+                <div class="d-flex flex-column align-items-center justify-content-center text-muted" style="height: 300px; background: #fff; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                    <i class="fas fa-newspaper fa-4x mb-3 text-light"></i>
+                    <h5 class="fw-bold">No News Updates</h5>
+                    <p>When the admin posts market news, it will appear here.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>  
+{% endblock %}

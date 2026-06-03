@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12 mb-4">
+            <div class="card card-box bg-primary text-white p-4">
+                <h2>Welcome back, {{ session.get('full_name', session['email']) }}</h2>
+                <p>Your AI Financial Assistant is ready. Complete your profile to get started.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card card-box p-3 text-center text-success">
+                <h5><i class="fas fa-wallet"></i> Cash</h5>
+                <h3>${{ surplus }}</h3>
+                <small>Investable Surplus</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-box p-3 text-center text-warning">
+                <h5><i class="fas fa-exclamation-triangle"></i> Risk Profile</h5>
+                <h3>{{ risk_label }}</h3> <a href="{{ url_for('profile.quiz') }}" class="text-decoration-none text-warning fw-bold">
+                <small>Take the Quiz <i class="fas fa-arrow-right"></i></small></a> 
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-box p-3 text-center text-info">
+                <h5><i class="fas fa-layer-group"></i> Active Goals</h5>
+                <h3>{{ goal_count }}</h3>
+                <small>Targets Set</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card card-box p-3 text-center text-danger">
+                <h5><i class="fas fa-chart-line"></i> Market Trend</h5>
+                <h3 class="text-uppercase">{{ trend }}</h3>
+                <small>S&P 500 Index: ${{ spy_price }}</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-dark text-white p-3">
+                    <h4 class="m-0"><i class="fas fa-robot text-warning"></i> AI Investment Verdict (7-Factor Model)</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h3 class="mb-3">
+                                Recommendation: 
+                                <span class="text-primary fw-bold">
+                                    {{ recommendation.split(':')[0] }} </span>
+                            </h3>
+                            <p class="lead text-muted">
+                                {{ recommendation.split(':')[1] if ':' in recommendation else recommendation }}
+                            </p>
+                            
+                            <hr>
+                            
+                            <small class="text-muted text-uppercase fw-bold">Logic Trace:</small><br>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <span class="badge bg-secondary">Profile: {{ risk_label }}</span>
+                                <span class="badge bg-{{ 'success' if surplus > 0 else 'warning' }}">Cash: ${{ surplus }}</span>
+                                <span class="badge bg-{{ 'success' if 'Bullish' in trend else 'danger' }}">Stocks: {{ trend }}</span>
+                                <span class="badge bg-{{ 'success' if 'Stable' in btc_volatility else 'warning' }}">Crypto: {{ btc_volatility }}</span>
+                                <span class="badge bg-info text-dark">Gold: {{ gold_trend }}</span>
+                                <span class="badge bg-dark">Oil: {{ oil_trend }}</span>
+                                <span class="badge bg-primary">RE: {{ re_trend }}</span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4 text-center">
+                            <h5 class="text-muted mb-3">Suggested Allocation</h5>
+                            <div style="height: 200px; width: 200px; margin: 0 auto;">
+                                <canvas id="allocationChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div> 
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Get Data from Python
+    const allocData = {{ allocation | tojson }};
+    const labels = Object.keys(allocData);
+    const data = Object.values(allocData);
+
+    // UPDATED COLORS FOR NEW CATEGORIES
+    const colors = {
+        'Stocks': '#3498db',    // Blue
+        'Crypto': '#f1c40f',    // Yellow
+        'Gold/Bonds': '#e67e22', // Orange (Old)
+        'Gold/Oil/RE': '#e67e22', // Orange (New)
+        'Savings/Cash': '#2ecc71', // Green
+        'Savings': '#2ecc71',
+        'Cash': '#2ecc71'
+    };
+    
+    const bgColors = labels.map(label => colors[label] || '#95a5a6');
+
+    // Draw Pie Chart
+    new Chart(document.getElementById('allocationChart'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: bgColors,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+</script>
+{% endblock %}

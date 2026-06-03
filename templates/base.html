@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartVest AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-color: #f4f6f9; 
+            margin: 0;
+        }
+
+        .main-wrapper {
+            display: flex;
+            flex-grow: 1; 
+            width: 100%;
+        }
+
+        #sidebar {
+            min-width: 250px;
+            max-width: 250px;
+            background: linear-gradient(135deg, #41c58c 0%, #1e392a 100%);; 
+            color: #0d9f62bf;
+            transition: all 0.3s;
+            box-shadow: 2px 0 15px rgba(209, 235, 229, 0.05); 
+            z-index: 10;
+            
+            /* Sticky Static Sidebar */
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto; /* Allows scrolling inside the sidebar if the menu gets too long */
+        }
+
+        /* Sleek Scrollbar for Sidebar */
+        #sidebar::-webkit-scrollbar {
+            width: 5px;
+        }
+        #sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        #sidebar.active {
+            margin-left: -250px;
+        }
+
+        
+        #sidebar .p-4 {
+            border-bottom: 1px solid #f0f0f0 !important; 
+        }
+        #sidebar h3 {
+            color: #2c3e50; 
+            font-weight: 700;
+        }
+        #sidebar .text-white-50 {
+            color: #e3e709 !important; 
+        }
+
+        
+        #sidebar .nav-link {
+            color: #e9dfe0; 
+            padding: 12px 15px;
+            margin: 4px 15px; 
+            border-radius: 8px; 
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        #sidebar .nav-link i {
+            color: #e9dcdd; 
+            transition: all 0.3s ease;
+        }
+
+        
+        #sidebar .nav-link:hover {
+            background: rgba(13, 110, 253, 0.08); 
+            color: #0d6efd;
+        }
+        #sidebar .nav-link:hover i {
+            color: #0d6efd;
+        }
+
+        
+        #sidebar .nav-link.active {
+            background: #0d6efd; 
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        }
+        #sidebar .nav-link.active i {
+            color: #ffffff;
+        }
+
+        
+        #content {
+            width: 100%;
+            padding: 20px;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-box {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: none;
+            background: white;
+        }
+
+       
+        #ella-orb-wrapper {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            cursor: grab;
+            touch-action: none;
+        }
+        #ella-orb-wrapper:active {
+            cursor: grabbing;
+        }
+
+        .ella-tooltip {
+            background: #fff5c0; 
+            color: #333;
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            margin-right: 15px;
+            position: relative;
+            white-space: nowrap;
+            user-select: none;
+        }
+        .ella-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: -8px;
+            transform: translateY(-50%);
+            border-width: 8px 0 8px 8px;
+            border-style: solid;
+            border-color: transparent transparent transparent #fff5c0;
+        }
+
+        .ella-orb {
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            background: white;
+            border: 4px solid #fce27b; 
+            box-shadow: 0 0 25px rgba(241, 196, 15, 0.5); 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ella-orb-inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(from 0deg, #fce27b, #fff, #a255ff, #fce27b);
+            animation: swirl 3s linear infinite;
+            filter: blur(2px); 
+            transform: scale(1.1); 
+        }
+
+        @keyframes swirl {
+            0% { transform: scale(1.1) rotate(0deg); }
+            100% { transform: scale(1.1) rotate(360deg); }
+        }
+
+        #ella-chat-window {
+            position: fixed;
+            bottom: 120px; 
+            right: 30px;
+            width: 380px;
+            height: 550px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            z-index: 10000;
+            overflow: hidden;
+            transform: translateY(20px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        #ella-chat-window.open {
+            transform: translateY(0);
+            opacity: 1;
+            visibility: visible;
+        }
+
+        #ella-chat-window.maximized {
+            width: 80vw !important;
+            height: 85vh !important;
+            bottom: 7.5vh !important;
+            right: 10vw !important;
+            top: auto !important;
+            left: auto !important;
+            transform: translateY(0) !important;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #a255ff, #f1c40f);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message-wrapper {
+            display: flex;
+            align-items: flex-end;
+            width: 100%;
+        }
+        .message-wrapper.ai {
+            justify-content: flex-start;
+        }
+        .message-wrapper.user {
+            justify-content: flex-end;
+        }
+
+        .chat-avatar {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid #a255ff;
+            background: white;
+            object-fit: cover;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .chat-msg {
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .chat-msg.ai {
+            background: white;
+            color: #333;
+            border-bottom-left-radius: 2px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .chat-msg.user {
+            background: #2c3e50;
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .chat-footer {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 10px;
+        }
+        .chat-footer input {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 8px 15px;
+            outline: none;
+        }
+        .chat-footer button {
+            background: #a255ff;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .chat-footer button:hover {
+            background: #8b3dff;
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background: transparent;
+            padding: 5px 10px;
+            color: #888;
+            font-style: italic;
+            font-size: 0.85rem;
+            margin-left: 45px; 
+        }
+
+       
+        .sv-footer {
+            background-color: #1a1c20;
+            color: #b0b0b0;
+            width: 100%;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .sv-footer h4, .sv-footer h6 {
+            color: #ffffff;
+            font-weight: bold;
+        }
+        .sv-footer a {
+            color: #b0b0b0;
+            text-decoration: none;
+            transition: 0.3s ease;
+        }
+        .sv-footer a:hover {
+            color: #ffffff;
+        }
+        .sv-footer .social-icons a {
+            font-size: 1.2rem;
+            margin-right: 15px;
+            color: #b0b0b0;
+        }
+        .sv-footer .social-icons a:hover {
+            color: #ffffff;
+        }
+        .sv-footer-bottom {
+            border-top: 1px solid #333;
+            padding-top: 20px;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="main-wrapper">
+        
+        <nav id="sidebar">
+            <div class="p-4 text-center">
+                <h3><i class="fas fa-chart-line text-success"></i> SmartInvest</h3>
+                <p class="text-white-50 mb-0"> <b> AI Portfolio Manager </b></p>
+            </div>
+            
+            <ul class="nav flex-column py-3">
+                <li class="nav-item">
+                    <a href="{{ url_for('dashboard.dashboard') }}" class="nav-link"><i class="fas fa-home me-2"></i> Dashboard</a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{{ url_for('profile.profile') }}" class="nav-link"><i class="fas fa-user me-2"></i> My Profile</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('profile.goals') }}" class="nav-link"><i class="fas fa-bullseye me-2"></i> Goal Planner</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('stocks.stocks') }}" class="nav-link"><i class="fas fa-chart-bar me-2"></i> Stocks</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('crypto.crypto') }}" class="nav-link"><i class="fab fa-bitcoin me-2"></i> Crypto Monitor</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('commodities.commodities') }}" class="nav-link"><i class="fas fa-gem me-2"></i> Safe Havens</a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('news.news') }}" class="nav-link"><i class="fas fa-newspaper me-2"></i> Market News</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('money.money') }}">
+                        <i class="fas fa-piggy-bank me-2"></i> Cash Manager
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="/how-it-works" class="nav-link"><i class="fas fa-book-open me-2"></i> How It Works</a>
+                </li>
+                
+                {% if session.get('role') == 'admin' %}
+                <li class="nav-item mt-3 pt-2" style="border-top: 1px solid #f0f0f0;">
+                    <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link fw-bold" style="background: rgba(255, 193, 7, 0.1); color: #d39e00;">
+                        <i class="fas fa-user-shield me-2" style="color: #d39e00;"></i> Admin Panel
+                    </a>
+                </li>
+                {% endif %}
+                
+                <li class="nav-item mt-4 pt-2" style="border-top: 1px solid #f0f0f0;">
+                    <a href="{{ url_for('auth.logout') }}" class="nav-link fw-bold" style="background: rgba(220, 53, 69, 0.1); color: #e9dfe0;">
+                        <i class="fas fa-sign-out-alt me-2" style="color: #e9dcdd;"></i> Logout
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div id="content">
+            <nav class="navbar navbar-light bg-white shadow-sm mb-4 rounded px-3">
+                <div class="container-fluid d-flex justify-content-between align-items-center">
+                    <button type="button" id="sidebarCollapse" class="btn btn-outline-dark border-0 bg-light">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    
+                    <a href="/account" class="text-decoration-none d-flex align-items-center py-1 px-2 rounded hover-bg-light" style="transition: 0.2s;">
+                        <div class="me-2 text-end d-none d-md-block">
+                            <span class="d-block fw-bold text-dark" style="font-size: 0.9rem;">{{ session.get('full_name', session['email']) }}</span>
+                            <span class="d-block text-muted" style="font-size: 0.75rem;">Premium Member</span>
+                        </div>
+                        {% if session.get('profile_photo') and session['profile_photo'] != 'default.png' %}
+                            <img src="{{ url_for('static', filename='uploads/' + session['profile_photo']) }}" alt="Profile" class="rounded-circle shadow-sm" style="width: 45px; height: 45px; object-fit: cover; border: 2px solid #0d6efd;">
+                        {% else %}
+                            <i class="fas fa-user-circle fa-3x text-primary shadow-sm rounded-circle"></i>
+                        {% endif %}
+                    </a>
+                </div>
+            </nav>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="flex-grow-1">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div> <footer class="sv-footer p-4 p-md-5 shadow-sm">
+        <div class="container-fluid px-4 px-lg-5">
+            <div class="row">
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <h4 class="mb-3"><i class="fas fa-chart-line text-success"></i> SmartInvest</h4>
+                    <p class="small mb-4" style="line-height: 1.6; max-width: 350px;">
+                        SmartInvest is a comprehensive financial dashboard designed to help you make data-driven investment decisions using Artificial Intelligence.
+                    </p>
+                    <div class="social-icons">
+                        <a href="https://www.facebook.com/"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://www.instagram.com/"><i class="fab fa-instagram"></i></a>
+                        <a href="https://x.com/"><i class="fab fa-twitter"></i></a>
+                        <a href="https://lk.linkedin.com/"><i class="fab fa-linkedin-in"></i></a>
+                        <a href="https://www.tiktok.com/en/"><i class="fab fa-tiktok"></i></a>
+                    </div>
+                </div>
+
+                <div class="col-lg-2 col-md-6 mb-4">
+                    <h6 class="mb-3 text-uppercase">Quick Links</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="{{ url_for('dashboard.dashboard') }}">Dashboard</a></li>
+                        <li class="mb-2"><a href="{{ url_for('stocks.stocks') }}">Stocks</a></li>
+                        <li class="mb-2"><a href="{{ url_for('crypto.crypto') }}">Crypto</a></li>
+                        <li class="mb-2"><a href="{{ url_for('commodities.commodities') }}">Commodities</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="mb-3 text-uppercase">Legal & Security</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="#">Privacy Policy</a></li>
+                        <li class="mb-2"><a href="#">Terms & Conditions</a></li>
+                        <li class="mb-2"><a href="#">GDPR Compliance</a></li>
+                        <li class="mb-2"><a href="#">Risk Disclaimer</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <h6 class="mb-3 text-uppercase">Contact Us</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><i class="fas fa-envelope me-2"></i> support@smartinvest.com</li>
+                        <li class="mb-2"><i class="fas fa-phone-alt me-2"></i> (+94) 11 998 9899</li>
+                        <li class="mb-2"><i class="fas fa-map-marker-alt me-2"></i> 99/A Main Street, Colombo</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="sv-footer-bottom row align-items-center small">
+                <div class="col-md-6 text-center text-md-start mb-2 mb-md-0">
+                    &copy; 2026 SmartInvest. All Rights Reserved.
+                </div>
+                <div class="col-md-6 text-center text-md-end">
+                    <a href="#" class="me-3">Terms of Service</a>
+                    <a href="#">Privacy Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <div id="ella-orb-wrapper">
+        <div class="ella-tooltip" id="ella-tooltip">AI Assist</div>
+        <div class="ella-orb" id="ella-orb">
+            <div class="ella-orb-inner"></div>
+        </div>
+    </div>
+
+    <div id="ella-chat-window">
+        <div class="chat-header">
+            <span><i class="fas fa-robot"></i> Ella AI</span>
+            <div>
+                <button id="maximize-ella" style="background:none; border:none; color:white; font-size: 1rem; margin-right: 12px; cursor: pointer; padding: 0;">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <button id="close-ella" class="btn-close btn-close-white" style="font-size: 0.8rem;"></button>
+            </div>
+        </div>
+        <div class="chat-body" id="ella-chat-body">
+            
+            <div class="message-wrapper ai">
+                <img src="{{ url_for('static', filename='images/robot.jpeg') }}" class="chat-avatar" alt="Ella">
+                <div class="chat-msg ai">Hello {{ session.get('full_name', 'Investor') }}! I am Ella AI. Ask me about your investments, markets, or the SmartInvest forecasting models.</div>
+            </div>
+            
+            <div class="typing-indicator" id="ella-typing">Ella is typing...</div>
+        </div>
+        <div class="chat-footer">
+            <input type="text" id="ella-input" placeholder="Ask Ella something...">
+            <button id="ella-send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- Sidebar Logic ---
+            const sidebarBtn = document.getElementById('sidebarCollapse');
+            const sidebar = document.getElementById('sidebar');
+            const navLinks = document.querySelectorAll('#sidebar .nav-link');
+            const currentPath = window.location.pathname;
+
+            // Highlight the active page in the new light sidebar
+            navLinks.forEach(link => {
+                if(link.getAttribute('href') === currentPath) {
+                    link.classList.add('active');
+                }
+            });
+
+            sidebarBtn.addEventListener('click', function () {
+                sidebar.classList.toggle('active');
+            });
+
+            // --- Ella AI Drag & Drop Logic ---
+            const wrapper = document.getElementById('ella-orb-wrapper');
+            const orb = document.getElementById('ella-orb');
+            const chatWindow = document.getElementById('ella-chat-window');
+            const closeBtn = document.getElementById('close-ella');
+            const maxBtn = document.getElementById('maximize-ella'); 
+            const tooltip = document.getElementById('ella-tooltip');
+            
+            let isDragging = false;
+            let offsetX, offsetY;
+            let moveThreshold = 5; 
+            let startX, startY;
+
+            wrapper.addEventListener('mousedown', (e) => {
+                isDragging = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                offsetX = e.clientX - wrapper.getBoundingClientRect().left;
+                offsetY = e.clientY - wrapper.getBoundingClientRect().top;
+                document.addEventListener('mousemove', onMouseMove);
+                document.addEventListener('mouseup', onMouseUp);
+            });
+
+            function onMouseMove(e) {
+                if (Math.abs(e.clientX - startX) > moveThreshold || Math.abs(e.clientY - startY) > moveThreshold) {
+                    isDragging = true;
+                    tooltip.style.display = 'none'; 
+                }
+
+                if (isDragging) {
+                    wrapper.style.left = `${e.clientX - offsetX}px`;
+                    wrapper.style.top = `${e.clientY - offsetY}px`;
+                    wrapper.style.right = 'auto'; 
+                    wrapper.style.bottom = 'auto';
+                }
+            }
+
+            function onMouseUp(e) {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            }
+
+            orb.addEventListener('click', (e) => {
+                if (!isDragging) {
+                    chatWindow.classList.add('open');
+                    tooltip.style.display = 'none'; 
+                    
+                    let rect = wrapper.getBoundingClientRect();
+                    if (rect.top > window.innerHeight / 2) {
+                        chatWindow.style.bottom = (window.innerHeight - rect.top + 20) + 'px';
+                        chatWindow.style.top = 'auto';
+                    } else {
+                        chatWindow.style.top = (rect.bottom + 20) + 'px';
+                        chatWindow.style.bottom = 'auto';
+                    }
+                    if (rect.left > window.innerWidth / 2) {
+                        chatWindow.style.right = (window.innerWidth - rect.right) + 'px';
+                        chatWindow.style.left = 'auto';
+                    } else {
+                        chatWindow.style.left = rect.left + 'px';
+                        chatWindow.style.right = 'auto';
+                    }
+                }
+            });
+
+            closeBtn.addEventListener('click', () => {
+                chatWindow.classList.remove('open');
+                chatWindow.classList.remove('maximized');
+                maxBtn.querySelector('i').classList.remove('fa-compress');
+                maxBtn.querySelector('i').classList.add('fa-expand');
+            });
+
+            maxBtn.addEventListener('click', () => {
+                chatWindow.classList.toggle('maximized');
+                const icon = maxBtn.querySelector('i');
+                if (chatWindow.classList.contains('maximized')) {
+                    icon.classList.remove('fa-expand');
+                    icon.classList.add('fa-compress');
+                } else {
+                    icon.classList.remove('fa-compress');
+                    icon.classList.add('fa-expand');
+                }
+            });
+
+            // --- Ella AI Chat Logic ---
+            const sendBtn = document.getElementById('ella-send');
+            const inputField = document.getElementById('ella-input');
+            const chatBody = document.getElementById('ella-chat-body');
+            const typingIndicator = document.getElementById('ella-typing');
+
+            function addMessage(text, sender) {
+                const msgWrapper = document.createElement('div');
+                msgWrapper.classList.add('message-wrapper', sender);
+
+                if (sender === 'ai') {
+                    const img = document.createElement('img');
+                    img.src = "{{ url_for('static', filename='images/robot.jpeg') }}";
+                    img.classList.add('chat-avatar');
+                    img.alt = "Ella";
+                    msgWrapper.appendChild(img);
+                }
+
+                const msgDiv = document.createElement('div');
+                msgDiv.classList.add('chat-msg', sender);
+                msgDiv.innerText = text;
+                msgWrapper.appendChild(msgDiv);
+                
+                chatBody.insertBefore(msgWrapper, typingIndicator);
+                chatBody.scrollTop = chatBody.scrollHeight;
+            }
+
+            async function sendMessage() {
+                const text = inputField.value.trim();
+                if (!text) return;
+
+                addMessage(text, 'user');
+                inputField.value = '';
+                
+                typingIndicator.style.display = 'block';
+                chatBody.scrollTop = chatBody.scrollHeight;
+
+                try {
+                    const response = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: text })
+                    });
+                    const data = await response.json();
+                    
+                    typingIndicator.style.display = 'none';
+                    addMessage(data.reply, 'ai');
+                } catch (error) {
+                    typingIndicator.style.display = 'none';
+                    addMessage("Connection error. Please try again.", 'ai');
+                }
+            }
+
+            sendBtn.addEventListener('click', sendMessage);
+            inputField.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+        });
+    </script>
+</body>
+</html>

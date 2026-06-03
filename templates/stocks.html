@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <h3 class="text-primary"><i class="fas fa-chart-line"></i> S&P 500 AI Analysis</h3>
+            <div class="alert alert-{{ 'success' if 'UP' in trend else 'danger' }} d-flex align-items-center shadow-sm">
+                <i class="fas fa-robot me-2 fs-4"></i>
+                <div>
+                    <strong>AI Trend Detector:</strong> The market is currently <strong>{{ trend }}</strong>.
+                    <span class="small ms-2">(This trend influences the Future Simulator below)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-lg-8">
+            <div class="card shadow-sm p-3 h-100">
+                <h5 class="card-title text-muted"><i class="fas fa-history"></i> Real Market History (Past 1 Year)</h5>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    <canvas id="marketChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card bg-dark text-white text-center p-4 mb-3 shadow-sm">
+                <h5 class="mb-0">Live Index Price</h5>
+                <h1 class="display-4 fw-bold my-2 text-warning">${{ price }}</h1>
+            </div>
+            <div class="card text-center p-4 shadow-sm border-info">
+                <h5 class="text-muted">Global Market Overview</h5>
+                <h2 class="text-info fw-bold my-2">Stock Market</h2>
+                <small class="text-muted">Prices refresh in real time whenever the page reloads</small>
+            </div>
+        </div>
+    </div>
+
+    <hr class="my-5">
+
+    <div class="row mb-4">
+        <div class="col-12 mb-3">
+            <h3 class="text-success"><i class="fas fa-crystal-ball"></i> Future Wealth Predictor</h3>
+            <p class="text-muted">Using the AI trend and volatility to forecast your money's future.</p>
+        </div>
+
+        <div class="col-md-4 mb-4 mb-md-0">
+            <div class="card card-box p-3 border-success shadow-sm h-100">
+                <h5 class="text-success mb-3">Predict Future</h5>
+                <form action="/stocks" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label small">Amount to Invest ($)</label>
+                        <input type="number" name="amount" class="form-control" placeholder="1000" min="100" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Future Horizon</label>
+                        <select name="period" class="form-select">
+                            <option value="1mo">Next 1 Month</option>
+                            <option value="6mo">Next 6 Months</option>
+                            <option value="1y">Next 1 Year</option>
+                            <option value="5y">Next 5 Years</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 btn-sm py-2 fw-bold">
+                        <i class="fas fa-magic"></i> Generate Forecast
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card card-box p-3 shadow-sm h-100">
+                <h6 class="mb-3"><i class="fas fa-list"></i> Forecast Logs & History</h6>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table table-hover align-middle" style="font-size: 0.9rem;">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Projected Value</th>
+                                <th>Exp. Return</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if simulations %}
+                                {% for sim in simulations %}
+                                <tr>
+                                    <td>
+                                        <strong class="fs-6">${{ sim.value }}</strong><br>
+                                        <span class="text-muted small">from ${{ sim.amount }} for {{ sim.period }}</span>
+                                        <div class="mt-1 text-muted fst-italic" style="font-size: 0.8rem;">
+                                            <i class="fas fa-robot text-secondary"></i> {{ sim.advice }}
+                                        </div>
+                                    </td>
+
+                                    <td class="text-{{ 'success' if sim.roi > 0 else 'danger' }} fw-bold">
+                                        {{ '+' if sim.roi > 0 else '' }}{{ sim.roi }}%
+                                    </td>
+
+                                    <td>
+                                        <button class="btn btn-sm btn-light text-warning border-0" data-bs-toggle="modal" data-bs-target="#editModal{{ sim.id }}">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+
+                                        <button class="btn btn-sm btn-light text-danger border-0" data-bs-toggle="modal" data-bs-target="#deleteModal{{ sim.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+
+                                        <div class="modal fade" id="editModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered">
+                                                <div class="modal-content border-0 shadow">
+                                                    <form action="/update_stock/{{ sim.id }}" method="POST">
+                                                        <div class="modal-header text-dark bg-warning bg-opacity-25 border-bottom-0">
+                                                            <h5 class="modal-title fw-bold"><i class="fas fa-edit text-warning"></i> Edit Forecast</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                        </div>
+                                                        <div class="modal-body p-4">
+                                                            <label class="fw-bold mb-1 text-muted small">Amount ($)</label>
+                                                            <input type="number" name="amount" class="form-control form-control-lg mb-3 bg-light border-0" value="{{ sim.amount }}"   min="100" step="1" required>
+                                                            
+                                                            <label class="fw-bold mb-1 text-muted small">Horizon</label>
+                                                            <select name="period" class="form-select form-select-lg bg-light border-0">
+                                                                <option value="1mo" {{ 'selected' if sim.period == '1mo' }}>Next 1 Month</option>
+                                                                <option value="6mo" {{ 'selected' if sim.period == '6mo' }}>Next 6 Months</option>
+                                                                <option value="1y" {{ 'selected' if sim.period == '1y' }}>Next 1 Year</option>
+                                                                <option value="5y" {{ 'selected' if sim.period == '5y' }}>Next 5 Years</option>
+                                                            </select>
+                                                        </div>
+                                                        <div class="modal-footer border-top-0">
+                                                            <button type="submit" class="btn btn-warning w-100 fw-bold">Update Forecast</button>
+                                                        </div>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="modal fade" id="deleteModal{{ sim.id }}" tabindex="-1">
+                                            <div class="modal-dialog modal-dialog-centered modal-sm">
+                                                <div class="modal-content border-0 shadow">
+                                                    <div class="modal-body text-center p-4">
+                                                        <i class="fas fa-exclamation-circle text-danger fa-3x mb-3"></i>
+                                                        <h5 class="fw-bold mb-2">Delete Forecast?</h5>
+                                                        <p class="text-muted mb-4">Are you sure you want to permanently delete this $<strong>{{ sim.amount }}</strong> simulation?</p>
+                                                        
+                                                        <div class="d-flex justify-content-center gap-2">
+                                                            <button type="button" class="btn btn-light w-50 fw-bold" data-bs-dismiss="modal">Cancel</button>
+                                                            <form action="/delete_stock/{{ sim.id }}" method="POST" class="w-50 m-0">
+                                                                <button type="submit" class="btn btn-danger w-100 fw-bold">Yes, Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="3" class="text-center text-muted py-4">No Forecasts Yet. Run a simulation to see your history!</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm p-4 border-{{ 'success' if 'UP' in trend else 'warning' }}">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="text-muted mb-0"><i class="fas fa-project-diagram"></i> AI Forecast for Latest Scenario</h5>
+                    {% if sim_values %}
+                    <span class="badge bg-success px-3 py-2"><i class="fas fa-arrow-up"></i> Projected Horizon: {{ simulations[0].period }}</span>
+                    {% endif %}
+                </div>
+                
+                {% if sim_values %}
+                    <div style="position: relative; height: 400px; width: 100%;">
+                        <canvas id="simChart"></canvas>
+                    </div>
+                {% else %}
+                    <div class="d-flex flex-column align-items-center justify-content-center text-muted" style="height: 300px; background: #f8f9fa; border-radius: 10px;">
+                        <i class="fas fa-chart-area fa-3x mb-3" style="opacity: 0.2;"></i>
+                        <p>Run a forecast above to generate your future growth visualization!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    const ctx = document.getElementById('marketChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: {{ dates | tojson }},
+            datasets: [{
+                label: 'S&P 500 History',
+                data: {{ prices | tojson }},
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { 
+                x: { 
+                    display: true,
+                    ticks: { maxTicksLimit: 12, maxRotation: 45, minRotation: 45 }
+                }, 
+                y: { grid: { color: '#f0f0f0' } } 
+            }
+        }
+    });
+</script>
+
+<script>
+    {% if sim_values %}
+    const simCanvas = document.getElementById('simChart');
+    const simCtx = simCanvas.getContext('2d');
+    
+    let gradient = simCtx.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(25, 135, 84, 0.6)');
+    gradient.addColorStop(1, 'rgba(25, 135, 84, 0.05)');
+
+    new Chart(simCtx, {
+        type: 'line',
+        data: {
+            labels: {{ sim_dates | tojson }},
+            datasets: [{
+                label: 'Projected Value ($)',
+                data: {{ sim_values | tojson }},
+                borderColor: '#198754',
+                backgroundColor: gradient,
+                borderWidth: 3,
+                pointRadius: 0,
+                pointHoverRadius: 6,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#198754',
+                pointBorderWidth: 2,
+                fill: true,
+                tension: 0.2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { 
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    titleFont: { size: 13, family: "'Poppins', sans-serif" },
+                    bodyFont: { size: 14, weight: 'bold', family: "'Poppins', sans-serif" },
+                    padding: 12,
+                    displayColors: false,
+                    callbacks: {
+                        label: function(context) {
+                            return 'Projected: $' + context.parsed.y.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { 
+                    display: true,
+                    grid: { display: false },
+                    ticks: { maxTicksLimit: 12, maxRotation: 45, minRotation: 45, color: '#6c757d' }
+                }, 
+                y: { 
+                    grid: { color: '#f0f0f0', drawBorder: false },
+                    ticks: { color: '#6c757d', font: {size: 11} } 
+                }
+            }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

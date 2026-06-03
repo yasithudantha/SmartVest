@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .avatar-bounce {
+        animation: float 3s ease-in-out infinite;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+        100% { transform: translateY(0px); }
+    }
+
+    /* Scroll Reveal Animation */
+    .reveal {
+        opacity: 0;
+        transform: translateY(40px);
+        transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal.active {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    /* Question Card Styling */
+    .quiz-card {
+        border-radius: 15px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+        overflow: hidden;
+    }
+    .quiz-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.08) !important;
+    }
+
+    /* Input Styling */
+    .form-select-custom {
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-weight: 600;
+        color: #495057;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .form-select-custom:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+    }
+
+    /* Image Wrapper */
+    .quiz-image-wrapper {
+        height: 100%;
+        min-height: 200px;
+        border-radius: 12px;
+        overflow: hidden;
+        position: relative;
+    }
+    .quiz-image-wrapper img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        top: 0;
+        left: 0;
+        transition: transform 0.5s ease;
+    }
+    .quiz-card:hover .quiz-image-wrapper img {
+        transform: scale(1.05);
+    }
+
+    /* AI Explanation Box */
+    .ai-explanation {
+        background: rgba(13, 110, 253, 0.05);
+        border-left: 4px solid #0d6efd;
+        padding: 15px;
+        border-radius: 0 8px 8px 0;
+    }
+
+    /* Glowing Submit Button */
+    .btn-glow {
+        background: linear-gradient(135deg, #0d6efd, #a255ff);
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-glow:hover {
+        box-shadow: 0 10px 25px rgba(162, 85, 255, 0.4);
+        transform: translateY(-2px);
+    }
+</style>
+
+<div class="container py-3">
+    
+    <div class="row justify-content-center text-center mb-5 reveal active">
+        <div class="col-lg-8">
+            <video src="{{ url_for('static', filename='images/video1.mp4') }}" class="avatar-bounce rounded-circle mb-4 border border-white border-4" style="width: 120px; height: 120px; object-fit: cover;" autoplay muted loop playsinline></video>
+            <h2 class="fw-bold text-dark mb-3"><i class="fas fa-brain text-primary"></i> Why We Need This Analysis</h2>
+            <p class="text-muted fs-6" style="line-height: 1.7;">
+                Welcome to your <strong>AI Psychometric Analysis</strong>. Unlike traditional platforms that use basic math, SmartVest utilizes a <strong>AI Model</strong> to build a personalized psychological profile. By understanding your emotional triggers and financial stability, our AI ensures your portfolio is mathematically optimized to let you sleep peacefully at night.
+            </p>
+        </div>
+    </div>
+
+    <form method="POST" action="/quiz">
+        
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center">
+                <div class="col-md-7 pe-md-4">
+                    <h5 class="fw-bold text-dark mb-3">1. If markets drop 15%, you:</h5>
+                    <select name="q1" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select your reaction...</option>
+                        <option value="1">Sell everything (Panic)</option>
+                        <option value="2">Wait it out</option>
+                        <option value="3">Buy more (Aggressive)</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> This measures your emotional resilience. Market corrections are normal, but panic selling locks in losses. Your answer dictates your exposure to highly volatile assets.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image1.JPG') }}" alt="Market Drop">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center flex-md-row-reverse">
+                <div class="col-md-7 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-3">2. Primary Investment Goal?</h5>
+                    <select name="q2" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select your goal...</option>
+                        <option value="1">Safety / Preservation</option>
+                        <option value="2">Steady Growth</option>
+                        <option value="3">Maximum Profit</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Determines your yield preference. Do you want to protect the money you already have (Bonds/Gold), or risk it to aggressively multiply your wealth (Crypto/Tech Stocks)?</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{url_for('static', filename='images/image2.PNG') }}" alt="Investment Goal">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center">
+                <div class="col-md-7 pe-md-4">
+                    <h5 class="fw-bold text-dark mb-3">3. Investment Horizon?</h5>
+                    <select name="q3" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select time frame...</option>
+                        <option value="1">Short Term (< 2 years)</option>
+                        <option value="2">Medium Term (2-5 years)</option>
+                        <option value="3">Long Term (5+ years)</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Time is the most critical variable. Long-term investors can survive market crashes by waiting them out, allowing the AI to recommend higher-risk, higher-reward strategies.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image3.JPG') }}" alt="Time Horizon">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center flex-md-row-reverse">
+                <div class="col-md-7 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-3">4. View on Inflation?</h5>
+                    <select name="q4" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select your view...</option>
+                        <option value="1">I fear losing value (Safe)</option>
+                        <option value="2">I want to keep pace</option>
+                        <option value="3">I want to beat inflation significantly</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Inflation silently erodes cash. If your goal is to beat inflation significantly, the AI will heavily weight your portfolio away from cash and into appreciating assets.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image4.JPG') }}" alt="Inflation">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center">
+                <div class="col-md-7 pe-md-4">
+                    <h5 class="fw-bold text-dark mb-3">5. Opinion on Crypto?</h5>
+                    <select name="q5" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select your opinion...</option>
+                        <option value="1">Too risky, never touch it</option>
+                        <option value="2">Maybe a small amount</option>
+                        <option value="3">High potential, I like it</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> This acts as a direct filter. Our LSTM model excels at Crypto, but if you are inherently opposed to decentralized assets, the system will completely omit them from your strategy.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image6.JPG') }}" alt="Cryptocurrency">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center flex-md-row-reverse">
+                <div class="col-md-7 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-3">6. Knowledge Level?</h5>
+                    <select name="q6" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select knowledge level...</option>
+                        <option value="1">Beginner</option>
+                        <option value="2">Intermediate</option>
+                        <option value="3">Expert</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Matches portfolio complexity to your understanding. The AI avoids suggesting complex derivative structures or high-risk trading patterns if you identify as a beginner.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image7.JPG') }}" alt="Knowledge">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center">
+                <div class="col-md-7 pe-md-4">
+                    <h5 class="fw-bold text-dark mb-3">7. History during crashes?</h5>
+                    <select name="q7" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select past behavior...</option>
+                        <option value="1">I have sold in panic before</option>
+                        <option value="2">I have never experienced one</option>
+                        <option value="3">I held or bought more</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Past behavior is the best predictor of future behavior. This strongly influences the Random Forest's final volatility cap for your portfolio.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image10.JPG') }}" alt="Market Crash">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center flex-md-row-reverse">
+                <div class="col-md-7 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-3">8. Income Stability?</h5>
+                    <select name="q8" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select income stability...</option>
+                        <option value="1">Unstable / Freelance</option>
+                        <option value="2">Stable Job</option>
+                        <option value="3">Very Secure / High Savings</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> Determines your real-world buffer capacity. If your income is unstable, the AI will heavily mandate liquidity and safe havens to protect your immediate livelihood.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image8.JPG') }}" alt="Income">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center">
+                <div class="col-md-7 pe-md-4">
+                    <h5 class="fw-bold text-dark mb-3">9. % of Wealth to Invest?</h5>
+                    <select name="q9" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select percentage...</option>
+                        <option value="1">Small (< 10%)</option>
+                        <option value="2">Moderate (10-30%)</option>
+                        <option value="3">Significant (> 30%)</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> The larger the percentage of your total net worth you invest, the lower the mathematical risk you should take to prevent catastrophic life impacts.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image13.JPG') }}" alt="Wealth Percentage">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-box p-4 mb-4 border-0 shadow-sm quiz-card reveal">
+            <div class="row align-items-center flex-md-row-reverse">
+                <div class="col-md-7 ps-md-4">
+                    <h5 class="fw-bold text-dark mb-3">10. The "Sleep Test"?</h5>
+                    <select name="q10" class="form-select form-select-custom mb-3" required>
+                        <option value="" disabled selected>Select your feelings...</option>
+                        <option value="1">I worry about money at night</option>
+                        <option value="2">I am sometimes concerned</option>
+                        <option value="3">I sleep fine regardless of markets</option>
+                    </select>
+                    <div class="ai-explanation">
+                        <p class="mb-0 small text-muted"><i class="fas fa-info-circle text-primary me-2"></i><strong>AI Insight:</strong> The ultimate indicator. If investing causes you severe stress, the AI forces a highly conservative allocation, overriding other aggressive choices.</p>
+                    </div>
+                </div>
+                <div class="col-md-5 mt-3 mt-md-0">
+                    <div class="quiz-image-wrapper shadow-sm">
+                        <img src="{{ url_for('static', filename='images/image12.PNG') }}" alt="Sleep Test">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-5 mb-5 reveal">
+            <button type="submit" class="btn btn-primary btn-glow text-white px-5 py-3 fw-bold fs-5 shadow rounded-pill">
+                <i class="fas fa-brain me-2"></i> Generate My AI Risk Profile
+            </button>
+        </div>
+
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    observer.unobserve(entry.target); 
+                }
+            });
+        }, {
+            root: null,
+            threshold: 0.15 
+        });
+
+        revealElements.forEach(el => revealObserver.observe(el));
+    });
+</script>
+{% endblock %}

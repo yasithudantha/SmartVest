@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartVest - AI Portfolio Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* GLOBAL STYLES */
+        body {
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            transition: background 0.5s ease;
+            padding: 15px 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #2ecc71 !important; /* SmartVest Green */
+        }
+        .nav-link {
+            color: white !important;
+            font-weight: 500;
+            margin-left: 15px;
+            transition: color 0.3s;
+        }
+        .nav-link:hover {
+            color: #2ecc71 !important;
+        }
+        .btn-custom {
+            border-radius: 50px;
+            padding: 8px 25px;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+        .btn-custom:hover {
+            transform: scale(1.05);
+        }
+
+        /* HERO SECTION WITH VIDEO */
+        .hero-section {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+            overflow: hidden;
+        }
+        #bg-video {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: -1;
+            transform: translateX(-50%) translateY(-50%);
+            filter: brightness(40%);
+        }
+        .hero-content h1 {
+            font-size: 4rem;
+            font-weight: 700;
+            animation: fadeInDown 1s ease-out;
+        }
+        .hero-content p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            animation: fadeInUp 1.5s ease-out;
+        }
+
+        /* ABOUT SECTION */
+        .section-padding {
+            padding: 80px 0;
+        }
+        .about-img {
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        .about-img:hover {
+            transform: translateY(-10px);
+        }
+
+        /* ACTIVE USERS & FEATURES (CAROUSEL) */
+        .feature-card {
+            background: white;
+            border: none;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            text-align: center;
+            height: 100%;
+        }
+        .feature-icon {
+            font-size: 3rem;
+            color: #2ecc71;
+            margin-bottom: 20px;
+        }
+        .trust-badge {
+            background: #f8f9fa;
+            padding: 40px 0;
+            text-align: center;
+        }
+        .count-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        /* FOOTER */
+        footer {
+            background: #1a1a1a;
+            color: #bbb;
+            padding: 60px 0 20px;
+        }
+        footer h5 {
+            color: white;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        footer a {
+            color: #bbb;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 10px;
+            transition: color 0.3s;
+        }
+        footer a:hover {
+            color: #2ecc71;
+        }
+        .social-icons a {
+            display: inline-block;
+            margin-right: 15px;
+            font-size: 1.2rem;
+        }
+        .legal-links a {
+            display: inline;
+            margin-right: 15px;
+            font-size: 0.85rem;
+        }
+
+        /* ANIMATIONS */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body id="home">
+
+    <nav class="navbar navbar-expand-lg fixed-top navbar-dark bg-dark bg-opacity-75">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-chart-line"></i> SmartInvest</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item"><a class="nav-link" href=" / ">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#active-users">Active Users</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+                    <li class="nav-item ms-2">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-custom me-2">Sign In</a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-custom">Sign Up</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-section">
+        <video autoplay muted loop id="bg-video">
+            <source src="{{ url_for('static', filename='videos/background.mp4') }}" type="video/mp4">
+            Your browser does not support HTML5 video.
+        </video>
+        
+        <div class="hero-content container">
+            <h1>Invest Smarter with AI</h1>
+            <p>Your personal financial assistant for Stocks, Crypto, Gold, and Real Estate.</p>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-success btn-lg btn-custom mt-3">Get Started Free <i class="fas fa-arrow-right"></i></a>
+        </div>
+    </section>
+
+    <section id="about" class="section-padding bg-light">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6 mb-4">
+                    <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80" alt="About SmartVest" class="img-fluid about-img">
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-success text-uppercase fw-bold">About SmartInvest</h6>
+                    <h2 class="mb-4">We Simplify Your Financial Future</h2>
+                    <p class="text-muted">SmartInvest uses advanced Artificial Intelligence to analyze market trends, assess your risk profile, and provide personalized investment recommendations.</p>
+                    <ul class="list-unstyled">
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Real-time Stock & Crypto Analysis</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Inflation Hedging with Gold & Oil</li>
+                        <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i> Personalized Financial Goal Planning</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="active-users" class="section-padding">
+        <div class="container">
+            <div class="text-center mb-5">
+                <h2>Why Investors Trust Us</h2>
+                <p class="text-muted">Join thousands of users managing their wealth smarter.</p>
+            </div>
+
+            <div class="row justify-content-center mb-5">
+                <div class="col-md-3 text-center">
+                    <div class="count-number text-success">15,000+</div>
+                    <p>Active Users</p>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="count-number text-primary">$50M+</div>
+                    <p>Assets Tracked</p>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="count-number text-warning">99.9%</div>
+                    <p>Uptime</p>
+                </div>
+            </div>
+
+            <div id="featuresCarousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8">
+                                <div class="feature-card">
+                                    <i class="fas fa-user-shield feature-icon"></i>
+                                    <h4>Bank-Grade Privacy</h4>
+                                    <p>Your data is encrypted with AES-256 standards. We prioritize your privacy and never sell your data to third parties.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8">
+                                <div class="feature-card">
+                                    <i class="fas fa-robot feature-icon"></i>
+                                    <h4>AI-Powered Insights</h4>
+                                    <p>Our machine learning models analyze 10 years of market data to give you Buy/Sell/Hold signals instantly.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <div class="row justify-content-center">
+                            <div class="col-md-8">
+                                <div class="feature-card">
+                                    <i class="fas fa-chart-pie feature-icon"></i>
+                                    <h4>Diverse Portfolio</h4>
+                                    <p>Track everything in one place: Stocks, Crypto, Commodities, and Real Estate. Get a true net worth calculation.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#featuresCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon bg-dark rounded-circle" aria-hidden="true"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#featuresCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon bg-dark rounded-circle" aria-hidden="true"></span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5><i class="fas fa-chart-line text-success"></i> SmartInvest</h5>
+                    <p class="small">SmartInvest is a comprehensive financial dashboard designed to help you make data-driven investment decisions using Artificial Intelligence.</p>
+                    <div class="social-icons mt-3">
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-twitter"></i></a> <a href="#"><i class="fab fa-linkedin"></i></a>
+                        <a href="#"><i class="fab fa-tiktok"></i></a>
+                    </div>
+                </div>
+
+                <div class="col-md-2 mb-4">
+                    <h5>Quick Links</h5>
+                    <a href="{{ url_for('auth.login') }}">Dashboard</a>
+                    <a href="{{ url_for('auth.login') }}">Stocks</a>
+                    <a href="{{ url_for('auth.login') }}">Crypto</a>
+                    <a href="{{ url_for('auth.login') }}">Commodities</a>
+                </div>
+
+                <div class="col-md-3 mb-4">
+                    <h5>Legal & Security</h5>
+                    <a href="#">Privacy Policy</a>
+                    <a href="#">Terms & Conditions</a>
+                    <a href="#">GDPR Compliance</a>
+                    <a href="#">Risk Disclaimer</a>
+                </div>
+
+                <div class="col-md-3 mb-4">
+                    <h5>Contact Us</h5>
+                    <p class="small mb-1"><i class="fas fa-envelope me-2"></i> support@smartinvest.com</p>
+                    <p class="small mb-1"><i class="fas fa-phone me-2"></i> (+94) 11 998 9899</p>
+                    <p class="small"><i class="fas fa-map-marker-alt me-2"></i> 99/A Main Street, Colombo</p>
+                </div>
+            </div>
+
+            <hr class="border-secondary mt-4">
+            
+            <div class="row align-items-center">
+                <div class="col-md-6 small">
+                    &copy; 2026 SmartInvest. All Rights Reserved.
+                </div>
+                <div class="col-md-6 text-md-end legal-links">
+                    <a href="#">Terms of Service</a>
+                    <a href="#">Privacy Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        const navbar = document.querySelector('.navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('bg-dark', 'shadow');
+                navbar.classList.remove('bg-opacity-75');
+            } else {
+                navbar.classList.remove('bg-dark', 'shadow');
+                navbar.classList.add('bg-opacity-75');
+            }
+        });
+    </script>
+</body>
+</html>

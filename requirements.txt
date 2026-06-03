@@ -1,0 +1,15 @@
+flask
+flask-mysqldb
+flask-bcrypt
+pandas
+numpy
+scikit-learn
+xgboost
+yfinance
+textblob
+joblib
+matplotlib
+requests
+google-generativeai
+tensorflow
+statsmodels

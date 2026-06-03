@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* Custom animations for the admin cards */
+    .admin-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .admin-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(0,0,0,0.08) !important;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h2 class="text-danger fw-bold"><i class="fas fa-user-shield"></i> Admin Control Panel</h2>
+            <p class="text-muted">Manage global application settings, central banking interest rates, and user accounts.</p> 
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card card-box p-4 shadow-sm border-0 border-top border-danger border-4 admin-card h-100">
+                <h5 class="mb-3 border-bottom pb-2 fw-bold text-dark"><i class="fas fa-percent text-danger me-2"></i> Global Interest Rates</h5>
+                
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small text-uppercase">
+                        <tr>
+                            <th>Allocation Type</th>
+                            <th>Current Rate</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rate in rates %}
+                        <tr>
+                            <td><strong class="text-dark">{{ rate.allocation_type }}</strong></td>
+                            <td><span class="badge bg-success px-2 py-1 shadow-sm" style="font-size: 0.9rem;">{{ "%.2f"|format(rate.rate * 100) }}%</span></td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-light text-danger shadow-sm border-0" data-bs-toggle="modal" data-bs-target="#editRateModal{{ rate.id }}">
+                                    <i class="fas fa-edit"></i> Edit
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card card-box p-4 shadow-sm border-0 border-top border-primary border-4 admin-card h-100">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                    <h5 class="fw-bold text-dark mb-0"><i class="fas fa-users text-primary me-2"></i> Manage Users</h5>
+                    <span class="badge bg-primary rounded-pill">{{ users|length }} Active</span>
+                </div>
+                
+                <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small text-uppercase sticky-top">
+                            <tr>
+                                <th>User Info</th>
+                                <th>Role</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex flex-column">
+                                        <strong class="text-dark">{{ user.email.split('@')[0] | capitalize }}</strong>
+                                        <span class="text-muted small">{{ user.email }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if user.role == 'admin' %}
+                                        <span class="badge bg-danger">Admin</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">User</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-light text-danger shadow-sm border-0" data-bs-toggle="modal" data-bs-target="#deleteUserModal{{ user.user_id }}">
+                                        <i class="fas fa-user-minus"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">No other users found in the system.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for rate in rates %}
+    <div class="modal fade" id="editRateModal{{ rate.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 15px;">
+                <form action="{{ url_for('admin.admin_dashboard') }}" method="POST">
+                    <div class="modal-header bg-danger text-white" style="border-radius: 15px 15px 0 0;">
+                        <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i> Update {{ rate.allocation_type }}</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="small text-muted mb-4">Enter the new annual interest rate as a percentage.</p>
+                        <input type="hidden" name="allocation_type" value="{{ rate.allocation_type }}">
+                        <div class="mb-2">
+                            <label class="form-label fw-bold text-dark">New Rate (%)</label>
+                            <div class="input-group shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                                <input type="number" step="0.01" min="0" name="new_rate" class="form-control border-danger" value="{{ "%.2f"|format(rate.rate * 100) }}" required>
+                                <span class="input-group-text bg-danger text-white border-danger fw-bold">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 pb-4 px-4">
+                        <button type="submit" class="btn btn-danger w-100 fw-bold shadow-sm" style="border-radius: 8px; padding: 10px;">Broadcast New Rate</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% for user in users %}
+    <div class="modal fade" id="deleteUserModal{{ user.user_id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 15px;">
+                <div class="modal-body text-center p-4">
+                    <i class="fas fa-user-times text-danger fa-3x mb-3"></i>
+                    <h5 class="fw-bold mb-2">Delete User?</h5>
+                    <p class="text-muted mb-4 small">Are you sure you want to permanently delete <strong>{{ user.email }}</strong>? All their data will be wiped.</p>
+                    
+                    <div class="d-flex justify-content-center gap-2">
+                        <button type="button" class="btn btn-light w-50 fw-bold border" data-bs-dismiss="modal">Cancel</button>
+                        <form action="{{ url_for('admin.delete_user', user_id=user.user_id) }}" method="POST" class="w-50 m-0">
+                            <button type="submit" class="btn btn-danger w-100 fw-bold">Delete</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}
